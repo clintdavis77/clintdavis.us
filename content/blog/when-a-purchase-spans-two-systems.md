@@ -6,7 +6,9 @@ draft: false
 tags: [.NET, Azure, Integration]
 ---
 
-A Georgia Tech student buying a meal plan made one decision. Our software had to make two changes: record the financial transaction in Banner and update the student’s card account in Transact. Those systems could be slow or unavailable. The awkward case was when one said yes and the other didn’t.
+A student buys a meal plan. We record the charge in Banner and update the student’s card account in Transact. Pretty simple, as long as both systems are up and both updates go through.
+
+Now say Banner records the charge, but Transact is down. The student has paid for a meal plan they can’t use. What do you do if Transact is still down ten minutes from now?
 
 ## A queue changes what the web request has to do
 
