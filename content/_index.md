@@ -11,7 +11,7 @@ stats:
   - value: "10K+"
     label: users served per semester
 portfolioBlurb: "Three production systems across higher education and healthcare, with the engineering decisions behind them."
-blogBlurb: "Essays and build notes on architecture, AI, and the work behind reliable systems."
+blogBlurb: "Notes on building software, working with AI, and experimenting with hardware: what worked, what broke, and what I’d do differently."
 location: Guin, Alabama
 availability: Available for thoughtful work.
 aboutHeading: "I’m at my best where software engineering, architecture, and product discovery overlap."
