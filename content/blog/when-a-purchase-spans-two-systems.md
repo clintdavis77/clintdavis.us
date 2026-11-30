@@ -2,7 +2,7 @@
 title: When a purchase spans two systems
 description: "What the Georgia Tech meal-plan platform taught me about queues, partial failures, and designing for the people who recover them."
 date: 2026-11-29
-draft: true
+draft: false
 tags: [.NET, Azure, Integration]
 ---
 
