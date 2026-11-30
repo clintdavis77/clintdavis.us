@@ -1,29 +1,31 @@
 ---
 title: When a purchase spans two systems
-description: "What the Georgia Tech meal-plan platform taught me about queues, partial failures, and designing for the people who recover them."
+description: "How we queued meal-plan purchases at Georgia Tech, and what we did when only half a purchase went through."
 date: 2026-11-29
 draft: false
 tags: [.NET, Azure, Integration]
 ---
 
-A Georgia Tech student buying a meal plan made one decision. Our software had to make two changes: record the financial transaction in Banner and update the student’s card account in Transact. Those systems could be slow or unavailable. The awkward case was when one said yes and the other didn’t.
+A student buys a meal plan. We record the charge in Banner and update the student’s card account in Transact. Pretty simple, as long as both systems are up and both updates go through.
 
-## A queue changes what the web request has to do
+Now say Banner records the charge, but Transact is down. The student has paid for a meal plan they can’t use. What do you do if Transact is still down ten minutes from now?
 
-We recorded the request and published a message to Azure Service Bus. A background service handled the financial transaction and the card-account update. That let the web request finish without waiting for both external systems. It didn’t make the purchase atomic. It gave us somewhere to handle the work after the student left the page.
+## Don’t make the student wait on Banner
 
-That distinction matters in the interface, too. Before submitting, students saw the price and acknowledged the terms. Once work was queued, “we received your request” and “your purchase is complete” were different claims. The system needed to know which claim it could support.
+On the Georgia Tech meal-plan platform, we saved the request and put a message on Azure Service Bus. A background service picked it up and did the work in Banner and Transact. The student’s browser didn’t have to sit there waiting for either system.
 
-## Retrying and recovering aren’t the same thing
+The student still saw the price and agreed to the terms before submitting. After that, there’s a difference between “we got your request” and “your meal plan is ready to use.” Putting the request on a queue gets you to the first one. It doesn’t get you to the second.
 
-If neither system has changed, a retry can be straightforward. If one has already accepted the operation, the question changes: should you finish the remaining work, undo the first change, or stop and let someone investigate? The queue by itself can’t tell you which is right. You need a record of what happened and a recovery path that reflects the rules of the purchase.
+## What are you retrying, exactly?
 
-The platform kept a transaction history, used compensating operations for partial failures, and let staff requeue individual requests through the processing pipeline. That last piece mattered: an alert can tell you something broke, but it doesn’t tell you which student’s request needs attention or what’s safe to do next.
+Go back to the student whose charge went through. Retrying the Transact update is one thing. Running the whole purchase again could mean charging the student twice. And if you can’t tell whether Banner recorded the charge, a retry isn’t going to answer that for you.
 
-## Give support a way to act
+We kept a history of each transaction so we could see how far it got. Sometimes the right thing to do after a failure is to undo a step that already went through. That’s what I mean by a compensating operation. Other times you need someone to look at the record before deciding what to do. We gave staff a way to put an individual request back on the queue when it made sense to try again.
 
-After launch, I connected logs to Sumo Logic and added alerts in Microsoft Teams. The administrative tools gave Dining Services a way to review exceptions and reprocess individual transactions. The queue kept the student experience responsive; the history and recovery tools made the system something staff could actually operate.
+## What does Dining Services do with the alert?
 
-Before putting a multi-system operation behind a queue, I’d ask three questions: **What do we tell the user when we accept the request? How do we find out which steps happened? What can support safely do when only some of them did?** The answers belong in the design, not in a runbook written after the first failure.
+After launch, I connected our logs to Sumo Logic and set up alerts in Microsoft Teams. That told us when errors were piling up. The admin tools let Dining Services look up the purchase, review what happened, and requeue it if needed. It’s one thing to know Transact is having a bad morning. It’s another to know what to tell the student who’s asking where their meal plan is.
 
-The [meal-plan platform case study]({{< relref "/work/meal-plan-platform" >}}) has more on the architecture and the operations tools. If you’ve built a workflow with similar failure modes, I’d like to hear how you handled recovery. [Email me](mailto:clint@clintdavis.us).
+If I were building this again, I’d walk through that case before writing the queue worker. Say Banner got the charge and Transact didn’t get the update. What does the student see, and how does the person helping them figure out what’s safe to do next? If the answer is “call whoever wrote it,” there’s still some work to do.
+
+The [meal-plan platform case study]({{< relref "/work/meal-plan-platform" >}}) has more on how we built the platform and what Dining Services could do with it. If you’ve had to clean up a purchase that went through in one system and not the other, [I’d like to hear how you handled it](mailto:clint@clintdavis.us).
